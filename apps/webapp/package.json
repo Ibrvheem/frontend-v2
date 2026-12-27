@@ -1,5 +1,5 @@
 {
-  "name": "@qoollege/webapp",
+  "name": "@repo/webapp",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
-    "@qoollege/database": "workspace:*",
+    "@repo/database": "workspace:*",
     "better-auth": "^1.7.26",
     "server-only": "^0.0.1",
     "class-variance-authority": "^0.7.1",

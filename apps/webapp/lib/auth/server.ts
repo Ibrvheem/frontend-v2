@@ -3,7 +3,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { headers } from "next/headers";
-import { db, schema } from "@qoollege/database";
+import { db, schema } from "@repo/database";
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, {

@@ -1,11 +1,11 @@
-# Qoollege Design Rules
+# Design Rules
 
 The UI is the product. These rules are not suggestions. If a screen breaks one, fix the screen, not the rule.
 If a rule is genuinely wrong, change it here first, then change the code.
 
 ## 1. The feel
 
-**Calm and clean.** Students and parents come here stressed about college. The app should feel quiet, clear and in control.
+**Calm and clean.** The app should feel quiet, clear and in control.
 
 - Lots of white space. When in doubt, add space, remove a border.
 - One strong colour (brand blue). Everything else is neutral.
@@ -18,7 +18,7 @@ Only use tokens. Never raw Tailwind colours (`bg-blue-500`, `text-gray-600`) and
 
 | Token | Use it for |
 |---|---|
-| `primary` (#057dcd) | Primary buttons, active nav, focus rings, key highlights |
+| `primary` (`--brand` in `globals.css`) | Primary buttons, active nav, focus rings, key highlights |
 | `primary-text` (darker blue) | Links and small blue text (keeps contrast readable) |
 | `background` | Page background (off-white) |
 | `card` | Cards, panels, popovers (white) |
@@ -56,7 +56,7 @@ Rules:
 - Page padding: `p-6` desktop, `p-4` mobile.
 - Space between sections: `gap-8`. Inside a card: `p-6`, items `gap-4`.
 - Content width: pages max `max-w-6xl`, forms max `max-w-lg`.
-- Every screen works at 375px wide. Mobile is not an afterthought; parents use phones.
+- Every screen works at 375px wide. Mobile is not an afterthought.
 
 ## 5. Shape and depth
 
@@ -70,7 +70,7 @@ Rules:
 - Build from `components/ui` (shadcn). Never restyle a component inline to make it look different. If a variant is missing, add it to the component.
 - Buttons: `default` (blue, one per screen), `outline` (secondary actions), `ghost` (tertiary, toolbars), `destructive` (only for delete). Labels are verbs: "Save changes", "Add task".
 - Forms: label above input, hint below in `muted-foreground`, error below in `danger`. Never placeholder-as-label.
-- **No icons by default.** Use text labels. An icon is only added when Ibrahim has approved that specific icon in that specific place. When approved: lucide only, `size-4` inline, `size-5` standalone, always with a text label or `aria-label`.
+- **No icons by default.** Use text labels. An icon is only added when the project owner has approved that specific icon in that specific place. When approved: lucide only, `size-4` inline, `size-5` standalone, always with a text label or `aria-label`.
 - Tables for data people compare; cards for things people act on.
 
 ## 7. Every state is designed
@@ -83,7 +83,7 @@ A screen is not done until all of these look intentional:
 
 ## 8. Words
 
-- Plain, short, friendly. Write like a helpful counsellor, not a system.
+- Plain, short, friendly. Write like a helpful person, not a system.
 - No emojis anywhere in the UI.
 - No em dashes in copy. Use a full stop or a comma.
 - Name things by what they do for the user, not by our internal names.

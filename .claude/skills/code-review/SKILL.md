@@ -6,10 +6,9 @@ user-invocable: true
 
 ## Design Rules
 
-### Rule #1 — No Rounded Borders. Ever.
-- **Never** use `rounded`, `rounded-*`, `border-radius`, or any CSS that curves corners
-- Applies everywhere: buttons, cards, inputs, modals, images, avatars, tags — no exceptions
-- Flag any `rounded` Tailwind class or `border-radius` in CSS/style props as a violation
+### Rule #1: Follow the radius scale
+- `rounded-lg` for cards, dialogs, buttons and inputs; `rounded-md` for badges and menu items
+- `rounded-full` only on avatars. Flag any other radius, including pills and arbitrary values
 
 ## Zod Typing Convention
 
@@ -43,7 +42,7 @@ export type ItemsResponse = z.infer<typeof itemsResponseSchema>;
 
 When reviewing code, check for:
 
-1. **Design violations** — any rounded borders (see Rule #1)
+1. **Design violations** — any radius outside the scale (see Rule #1)
 2. **Server components** — `page.tsx` and `layout.tsx` must never have `"use client"` (see Rule #2)
 3. **Loading skeletons** — every data-fetching page/section must have a skeleton (see Rule #3)
 4. **No `useEffect`** — flag any usage; confirm it's truly in the 1% exception category (see Rule #4)

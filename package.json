@@ -1,15 +1,21 @@
 {
-  "name": "qoollege-v2",
+  "name": "app-template",
   "private": true,
+  "bin": {
+    "create-app": "bin/create.mjs"
+  },
+  "files": [
+    "bin"
+  ],
   "packageManager": "pnpm@10.20.0",
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",
     "lint": "turbo run lint",
     "check-types": "turbo run check-types",
-    "db:generate": "pnpm --filter @qoollege/database db:generate",
-    "db:migrate": "pnpm --filter @qoollege/database db:migrate",
-    "db:studio": "pnpm --filter @qoollege/database db:studio"
+    "db:generate": "pnpm --filter @repo/database db:generate",
+    "db:migrate": "pnpm --filter @repo/database db:migrate",
+    "db:studio": "pnpm --filter @repo/database db:studio"
   },
   "devDependencies": {
     "turbo": "^2.11.13",

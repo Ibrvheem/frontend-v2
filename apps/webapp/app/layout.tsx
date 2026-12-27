@@ -47,7 +47,7 @@ export default function RootLayout({
     <html lang="en" className={`${inter.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         <NextTopLoader
-          color="#057dcd"
+          color="var(--brand)"
           height={2}
           shadow={false}
           showSpinner={false}

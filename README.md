@@ -1,46 +1,93 @@
 # Next.js App Template
 
-An opinionated Next.js starter with shadcn/ui, a dark sharp-cornered design system, cookie-based JWT auth, and strong conventions for forms, services, and folder structure.
+A reusable starter: a Next.js web app with a Postgres database, a light, token-based design system and strong conventions for forms, services and folder structure.
 
+<!-- template -->
+## Create a new project
+
+```bash
+npx github:Ibrvheem/frontend-v2 my-app --mono     # apps/webapp + packages/database
+npx github:Ibrvheem/frontend-v2 my-app --single   # one plain Next.js app
+```
+
+Leave the flag out and it asks. It copies the template, sets the name, writes `.env`, installs packages and runs `git init`. Work on the template itself in the monorepo layout; the single app is generated from it.
+
+<!-- /template -->
 ## Stack
 
-- **Next.js** (App Router, Turbopack) + React 19 + TypeScript
-- **Tailwind CSS v4** + **shadcn/ui** (`components.json` configured, components live in `components/ui/`)
-- **react-hook-form + Zod** for forms and validation
-- **Framer Motion** for entrance animations, **sonner** for toasts
-- Cookie-based JWT auth (access + refresh) with automatic refresh in `proxy.ts` and `lib/api.ts`
+<!-- mono -->
+- **Turborepo + pnpm workspaces**
+<!-- /mono -->
+- **Next.js** (App Router) + React 19 + TypeScript
+- **Tailwind CSS v4** + **shadcn/ui**
+- **Drizzle + Postgres**
+- **Better Auth**, set up on the server in `lib/auth/server.ts`
+- **react-hook-form + Zod**, **Framer Motion**, **sonner**
 
 ## Getting started
 
 ```bash
 pnpm install
-cp .env.example .env   # point BASE_URL at your backend
+cp -n apps/webapp/.env.example apps/webapp/.env   # then fill in the values
+pnpm db:migrate
 pnpm dev
 ```
 
-Then rename the app: edit `lib/config.ts` (`APP_NAME`, `APP_DESCRIPTION`, `COMPANY_NAME`) and replace `app/icon.svg`.
+## Make it yours
 
-## Structure & conventions
+1. `package.json`: change `name`.
+2. `apps/webapp/lib/config.ts`: app name, description and company.
+3. `apps/webapp/app/globals.css`: `--brand` and `--brand-text`.
+4. `apps/webapp/app/icon.svg`: your icon.
+5. `apps/webapp/app/(legal)`: replace the placeholder policies.
+6. `DESIGN.md`: adjust the rules to your product.
 
+## Structure
+
+<!-- mono -->
 ```
-app/
-  (auth)/          sign-in, sign-up, email-verification, forgot/reset password
-  (dashboard)/     authenticated app — sidebar + header chrome in layout.tsx
-    home/          starter page (page.tsx + loading.tsx skeleton)
-    storage/       presigned-URL file upload helpers (client-side image compression)
-  (legal)/         terms / privacy / cookie policy placeholders
-components/
-  ui/              shadcn components (sharp corners, design tokens)
-  molecules/       reusable app components — Controlled* form fields, OTP input,
-                   pagination, file dropzone, page wrapper, profile menu
-  motion/          StaggerReveal entrance animation
-lib/
-  config.ts        app name/branding — single place to rebrand
-  api.ts           HTTP client — attaches Bearer token, retries once on 401
-  auth.ts          cookie token helpers (get/set/clear, decode, refresh)
-  schemas.ts       apiResponse / paginatedApiResponse Zod envelope helpers
-proxy.ts           route protection + token refresh
+apps/webapp/
+  app/(auth)/        sign-in, sign-up, email verification, password reset
+  app/(dashboard)/   signed-in app: sidebar and header in layout.tsx
+  app/(legal)/       policy placeholders
+  components/ui/     shadcn components
+  components/molecules/  Controlled* form fields, OTP input, pagination, dropzone
+  lib/config.ts      app name and branding
+  lib/action.ts      wrappers for server actions and API routes
+  lib/result.ts      the Result shape they return
+  lib/api.ts         client for an external API
+  proxy.ts           route protection
+packages/database/   Drizzle schema, migrations and the db client
 ```
+
+<!-- /mono -->
+<!-- single -->
+```
+app/(auth)/        sign-in, sign-up, email verification, password reset
+app/(dashboard)/   signed-in app: sidebar and header in layout.tsx
+app/(legal)/       policy placeholders
+components/ui/     shadcn components
+components/molecules/  Controlled* form fields, OTP input, pagination, dropzone
+lib/config.ts      app name and branding
+lib/action.ts      wrappers for server actions and API routes
+lib/result.ts      the Result shape they return
+lib/api.ts         client for an external API
+proxy.ts           route protection
+lib/db/            Drizzle schema and the db client
+migrations/        database migrations
+```
+
+<!-- /single -->
+## Auth: pick one
+
+The template ships with two auth setups that are not connected to each other:
+
+- **External API (JWT cookies)**: what the auth pages, `proxy.ts`, `lib/auth.ts` and `lib/api.ts` use today. Needs `BASE_URL`.
+- **Better Auth**: what `lib/action.ts`, `lib/auth/server.ts` and `/api/auth` use. Needs `DATABASE_URL` and the `BETTER_AUTH_*` values.
+
+Signing in through the pages does not create a Better Auth session, so `action()` will treat that user as signed out. Choose one for your project and remove the other.
+
+## Conventions
 
 Every feature follows the same shape — `app/(section)/[feature]/` with:
 
@@ -57,19 +104,19 @@ The full ruleset lives in `DESIGN.md` and the Claude Code skills in `.claude/ski
 - `forms-and-services` — usage guide: the `Controlled*` form component reference, form/mutation hook templates, `lib/api` + `service.ts`/`types.ts` patterns, full worked example
 - `code-review` — review checklist for all of the above
 
-## Backend contract
+## External API contract
 
-The API client expects a backend that:
+Only needed if you keep the external API. The client expects a backend that:
 
 - Accepts `Authorization: Bearer <access_token>` and returns the envelope `{ success, status_code, message, data, meta? }`
 - Exposes `auth/signin`, `auth/signup`, `auth/refresh`, `auth/logout`, email-OTP verification endpoints, `users/me`, and `storage/presign` (adjust the services under `app/(auth)/*/service.ts` to match yours)
 
-Set `BASE_URL` in `.env` to the backend origin.
+Set `BASE_URL` in `apps/webapp/.env` to the backend origin.
 
 ## Adding shadcn components
 
 ```bash
-pnpm dlx shadcn@latest add <component>
+cd apps/webapp && pnpm dlx shadcn@latest add <component>
 ```
 
-`components.json` is already configured (style, aliases, Tailwind v4 CSS variables). Remember: no rounded corners — strip any `rounded-*` classes from generated components.
+`components.json` is already configured (style, aliases, Tailwind v4 CSS variables). Check new components against the radius scale in `DESIGN.md`.
