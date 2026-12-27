@@ -1,7 +1,8 @@
 import { z } from "zod";
 
 export const resetPasswordPayload = z.object({
-  new_password: z.string().min(6, "Password must be at least 6 characters"),
+  otp: z.string().length(6, "Enter all 6 digits"),
+  password: z.string().min(8, "Password must be at least 8 characters"),
 });
 
 export type ResetPasswordPayload = z.infer<typeof resetPasswordPayload>;

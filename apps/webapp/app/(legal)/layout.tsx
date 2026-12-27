@@ -7,10 +7,7 @@ import { APP_NAME } from "@/lib/config";
 // while logged out (auth footer) or logged in (profile menu).
 export default function LegalLayout({ children }: { children: ReactNode }) {
   return (
-    <div
-      className="min-h-svh flex flex-col"
-      style={{ background: "var(--bg-deep)" }}
-    >
+    <div className="min-h-svh flex flex-col">
       <header className="border-b border-border">
         <div className="w-full max-w-[720px] mx-auto px-6 h-16 flex items-center justify-between">
           <Link

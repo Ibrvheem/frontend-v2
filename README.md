@@ -10,6 +10,8 @@ npx github:Ibrvheem/frontend-v2 my-app --mono     # apps/webapp + packages/datab
 npx github:Ibrvheem/frontend-v2 my-app --single   # one plain Next.js app
 ```
 
+Then `cd my-app && pnpm dev`. Sign up works right away, with nothing to fill in.
+
 Leave the flag out and it asks. It copies the template, sets the name, writes `.env`, installs packages and runs `git init`. Work on the template itself in the monorepo layout; the single app is generated from it.
 
 <!-- /template -->
@@ -21,17 +23,33 @@ Leave the flag out and it asks. It copies the template, sets the name, writes `.
 - **Next.js** (App Router) + React 19 + TypeScript
 - **Tailwind CSS v4** + **shadcn/ui**
 - **Drizzle + Postgres**
-- **Better Auth**, set up on the server in `lib/auth/server.ts`
+- **Better Auth**: sign up, email codes, sign in, password reset
 - **react-hook-form + Zod**, **Framer Motion**, **sonner**
 
 ## Getting started
 
 ```bash
 pnpm install
-cp -n apps/webapp/.env.example apps/webapp/.env   # then fill in the values
-pnpm db:migrate
+cp -n apps/webapp/.env.example apps/webapp/.env   # then set BETTER_AUTH_SECRET
 pnpm dev
 ```
+
+While `DATABASE_URL` is empty, `pnpm dev` runs a small local Postgres, applies the migrations and keeps the data in `.local-db`. Delete that folder to start over. Emails, including sign-up codes, print in the terminal until you add an email key.
+
+## Changing the database
+
+1. Edit the tables in `packages/database/src/schema`.
+2. Run `pnpm db:generate` to write a migration.
+3. Restart `pnpm dev`. The local database picks it up.
+
+## Before you deploy
+
+Set these on your host:
+
+- `DATABASE_URL`: your Postgres, then run `pnpm db:migrate` with it in `.env`
+- `BETTER_AUTH_SECRET`, plus `BETTER_AUTH_URL` and `NEXT_PUBLIC_SITE_URL` set to your real address
+- `RESEND_API_KEY` and `EMAIL_FROM`: without them nobody receives a sign-up code
+- the `S3_*` values, if you use file uploads
 
 ## Make it yours
 
@@ -55,9 +73,10 @@ apps/webapp/
   lib/config.ts      app name and branding
   lib/action.ts      wrappers for server actions and API routes
   lib/result.ts      the Result shape they return
-  lib/api.ts         client for an external API
+  lib/auth/          getUser() for the server, authClient for the browser
+  lib/email.ts       sends email through Resend
   proxy.ts           route protection
-packages/database/   Drizzle schema, migrations and the db client
+packages/database/   Drizzle schema, migrations, db client and the local dev database
 ```
 
 <!-- /mono -->
@@ -71,28 +90,28 @@ components/molecules/  Controlled* form fields, OTP input, pagination, dropzone
 lib/config.ts      app name and branding
 lib/action.ts      wrappers for server actions and API routes
 lib/result.ts      the Result shape they return
-lib/api.ts         client for an external API
+lib/auth/          getUser() for the server, authClient for the browser
+lib/email.ts       sends email through Resend
 proxy.ts           route protection
 lib/db/            Drizzle schema and the db client
 migrations/        database migrations
+scripts/           the local dev database
 ```
 
 <!-- /single -->
-## Auth: pick one
+## Auth
 
-The template ships with two auth setups that are not connected to each other:
-
-- **External API (JWT cookies)**: what the auth pages, `proxy.ts`, `lib/auth.ts` and `lib/api.ts` use today. Needs `BASE_URL`.
-- **Better Auth**: what `lib/action.ts`, `lib/auth/server.ts` and `/api/auth` use. Needs `DATABASE_URL` and the `BETTER_AUTH_*` values.
-
-Signing in through the pages does not create a Better Auth session, so `action()` will treat that user as signed out. Choose one for your project and remove the other.
+- Server components and pages: `await getUser()` from `lib/auth/server`. It returns the user or null.
+- Server actions: wrap them in `action()` from `lib/action`. Signed-out calls are refused and you get `user`.
+- Client components: `authClient` from `lib/auth/client`.
+- Everything outside the auth and legal pages needs a session. Public pages are listed in `proxy.ts`.
 
 ## Conventions
 
 Every feature follows the same shape — `app/(section)/[feature]/` with:
 
 - `page.tsx` — server component (never `"use client"`), plus `loading.tsx` skeleton
-- `service.ts` — `"use server"` actions calling `api.*`, wrapped in try/catch
+- `service.ts` — `"use server"` file: reads, and mutations wrapped in `action()`
 - `types.ts` — Zod schemas + inferred types
 - `_components/` and `_hooks/` — co-located client components and form/mutation hooks
 
@@ -101,17 +120,8 @@ Forms always use the `Controlled*` molecules with a `use-[feature]` hook (react-
 The full ruleset lives in `DESIGN.md` and the Claude Code skills in `.claude/skills/`, wired in via `CLAUDE.md` / `AGENTS.md`:
 
 - `design-rules` — the enforced conventions (server components, no `useEffect`, skeletons, service/hook rules)
-- `forms-and-services` — usage guide: the `Controlled*` form component reference, form/mutation hook templates, `lib/api` + `service.ts`/`types.ts` patterns, full worked example
+- `forms-and-services` — usage guide: the `Controlled*` form component reference, form/mutation hook templates, `service.ts`/`types.ts` patterns, full worked example
 - `code-review` — review checklist for all of the above
-
-## External API contract
-
-Only needed if you keep the external API. The client expects a backend that:
-
-- Accepts `Authorization: Bearer <access_token>` and returns the envelope `{ success, status_code, message, data, meta? }`
-- Exposes `auth/signin`, `auth/signup`, `auth/refresh`, `auth/logout`, email-OTP verification endpoints, `users/me`, and `storage/presign` (adjust the services under `app/(auth)/*/service.ts` to match yours)
-
-Set `BASE_URL` in `apps/webapp/.env` to the backend origin.
 
 ## Adding shadcn components
 

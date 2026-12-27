@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -9,7 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { logOut } from "@/app/(dashboard)/service";
+import { authClient } from "@/lib/auth/client";
 
 interface ProfileMenuProps {
   name: string;
@@ -17,6 +19,18 @@ interface ProfileMenuProps {
 }
 
 export default function ProfileMenu({ name, email }: ProfileMenuProps) {
+  const { push, refresh } = useRouter();
+
+  const logOut = async () => {
+    const { error } = await authClient.signOut();
+    if (error) {
+      toast.error("Could not log out, please try again");
+      return;
+    }
+    push("/sign-in");
+    refresh();
+  };
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="flex flex-col items-end text-sm outline-none cursor-pointer">
@@ -49,11 +63,7 @@ export default function ProfileMenu({ name, email }: ProfileMenuProps) {
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem asChild onClick={() => logOut()}>
-          <button type="submit" className="w-full text-left">
-            Log out
-          </button>
-        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={logOut}>Log out</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

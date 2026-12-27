@@ -7,7 +7,7 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { Meta } from "@/lib/schemas";
+import type { PageMeta } from "@/lib/result";
 
 function getPageRange(current: number, total: number): (number | "…")[] {
   if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
@@ -23,21 +23,21 @@ function getPageRange(current: number, total: number): (number | "…")[] {
 
 interface AppPaginationProps {
   page: number;
-  meta: Meta;
+  meta: PageMeta;
 }
 
 export default function AppPagination({ page, meta }: AppPaginationProps) {
-  if (meta.total_pages <= 1) return null;
+  if (meta.totalPages <= 1) return null;
 
   return (
     <Pagination>
       <PaginationContent>
-        {meta.has_prev_page && (
+        {page > 1 && (
           <PaginationItem>
             <PaginationPrevious href={`?page=${page - 1}`} />
           </PaginationItem>
         )}
-        {getPageRange(page, meta.total_pages).map((p, i) =>
+        {getPageRange(page, meta.totalPages).map((p, i) =>
           p === "…" ? (
             <PaginationItem key={`ellipsis-${i}`}>
               <PaginationEllipsis />
@@ -50,7 +50,7 @@ export default function AppPagination({ page, meta }: AppPaginationProps) {
             </PaginationItem>
           )
         )}
-        {meta.has_next_page && (
+        {page < meta.totalPages && (
           <PaginationItem>
             <PaginationNext href={`?page=${page + 1}`} />
           </PaginationItem>

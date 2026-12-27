@@ -13,22 +13,22 @@ export function LegalFooter({ className }: { className?: string }) {
         className,
       )}
     >
-      <span className="text-faint">© {year} {COMPANY_NAME}</span>
-      <span className="text-faint">·</span>
+      <span className="text-muted-foreground">© {year} {COMPANY_NAME}</span>
+      <span className="text-muted-foreground">·</span>
       <Link
         href="/terms-of-service"
         className="hover:text-foreground transition-colors"
       >
         Terms of Service
       </Link>
-      <span className="text-faint">·</span>
+      <span className="text-muted-foreground">·</span>
       <Link
         href="/privacy-policy"
         className="hover:text-foreground transition-colors"
       >
         Privacy Policy
       </Link>
-      <span className="text-faint">·</span>
+      <span className="text-muted-foreground">·</span>
       <Link
         href="/cookie-policy"
         className="hover:text-foreground transition-colors"

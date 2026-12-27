@@ -49,7 +49,7 @@ export function UL({ children }: { children: ReactNode }) {
 // Emphasised warning line (e.g. "If you do not agree, you must not use…").
 export function Callout({ children }: { children: ReactNode }) {
   return (
-    <p className="mb-3 text-sm font-semibold leading-relaxed text-loss">
+    <p className="mb-3 text-sm font-semibold leading-relaxed text-danger">
       {children}
     </p>
   );

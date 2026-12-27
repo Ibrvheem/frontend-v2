@@ -4,35 +4,26 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { resetPassword } from "../service";
+import { authClient } from "@/lib/auth/client";
 import { resetPasswordPayload, type ResetPasswordPayload } from "../types";
 
-export function useResetPassword() {
+export function useResetPassword(email: string) {
   const { push } = useRouter();
-
   const form = useForm<ResetPasswordPayload>({
     resolver: zodResolver(resetPasswordPayload),
-    defaultValues: { new_password: "" },
+    defaultValues: { otp: "", password: "" },
   });
 
-  const {
-    handleSubmit,
-    formState: { isSubmitting },
-  } = form;
-
-  const onSubmit = handleSubmit(async ({ new_password }) => {
-    try {
-      const response = await resetPassword(new_password);
-      if (!response?.success) {
-        toast.error(response?.message ?? "Something went wrong");
-        return;
-      }
-      toast.success(response.message ?? "Password reset — sign in to continue");
-      push("/sign-in");
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "An error occurred");
+  const onSubmit = form.handleSubmit(async ({ otp, password }) => {
+    const { error } = await authClient.emailOtp.resetPassword({ email, otp, password });
+    if (error) {
+      toast.error(error.message ?? "Could not reset your password, please try again");
+      form.resetField("otp");
+      return;
     }
+    toast.success("Password changed, sign in to continue");
+    push("/sign-in");
   });
 
-  return { form, onSubmit, isSubmitting };
+  return { form, onSubmit, isSubmitting: form.formState.isSubmitting };
 }

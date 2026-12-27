@@ -1,9 +1,9 @@
-import { getMe } from "@/app/(dashboard)/service";
+import { getUser } from "@/lib/auth/server";
 import ProfileMenu from "./profile-menu";
 
 export default async function UserProfile() {
-  const response = await getMe();
-  const { name, email } = response?.data ?? { name: "", email: "" };
+  const user = await getUser();
+  if (!user) return null;
 
-  return <ProfileMenu name={name} email={email} />;
+  return <ProfileMenu name={user.name} email={user.email} />;
 }

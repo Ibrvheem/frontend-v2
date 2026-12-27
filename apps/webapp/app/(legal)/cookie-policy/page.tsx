@@ -38,8 +38,7 @@ export default function CookiePolicyPage() {
       <LegalTable
         headers={["Cookie", "Purpose", "Duration"]}
         rows={[
-          ["access_token", "Keeps you signed in", "9 hours"],
-          ["refresh_token", "Renews your session", "7 days"],
+          ["better-auth.session_token", "Keeps you signed in", "7 days"],
           ["[analytics…]", "[purpose]", "[duration]"],
         ]}
       />

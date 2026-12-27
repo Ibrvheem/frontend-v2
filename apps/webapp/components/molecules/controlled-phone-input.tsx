@@ -156,7 +156,7 @@ export default function ControlledPhoneInput({
       </div>
 
       {fieldState.error && (
-        <p className="text-[12px] text-loss">{fieldState.error.message}</p>
+        <p className="text-[12px] text-danger">{fieldState.error.message}</p>
       )}
     </div>
   );

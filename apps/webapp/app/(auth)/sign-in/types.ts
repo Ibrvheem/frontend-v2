@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const signInPayload = z.object({
   email: z.string().min(1, "Email is required").email("Invalid email"),
-  password: z.string(),
+  password: z.string().min(1, "Password is required"),
 });
 
 export type SignInPayload = z.infer<typeof signInPayload>;

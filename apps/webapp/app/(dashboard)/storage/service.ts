@@ -1,11 +1,8 @@
+import type { Result } from "@/lib/result";
 import { getPresignedUrl } from "./actions";
 
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024; // hard ceiling before we even try to compress
 const TARGET_BYTES = 3 * 1024 * 1024;      // compress all images down to this
-
-type UploadResult =
-  | { success: true; status_code: number; message: string; data: { key: string } }
-  | { success: false; status_code: number; message: string; data: null };
 
 /**
  * Compress an image file to under TARGET_BYTES using the Canvas API.
@@ -68,35 +65,29 @@ async function compressImage(file: File, targetBytes = TARGET_BYTES): Promise<Fi
   });
 }
 
-export async function UploadFile(formData: FormData): Promise<UploadResult> {
+const failed = (message: string): Result<never> => ({
+  ok: false,
+  error: { code: "VALIDATION", message },
+});
+
+export async function UploadFile(formData: FormData): Promise<Result<{ key: string }>> {
   const raw = formData.get("file") as File | null;
   const folder = (formData.get("folder") as string | null) ?? "uploads";
 
-  if (!raw) {
-    return { success: false, status_code: 400, message: "No file provided", data: null };
-  }
-
-  if (raw.size > MAX_UPLOAD_BYTES) {
-    return { success: false, status_code: 413, message: "File too large. Maximum allowed size is 20 MB.", data: null };
-  }
+  if (!raw) return failed("Choose a file first");
+  if (raw.size > MAX_UPLOAD_BYTES) return failed("That file is too large. The limit is 20 MB");
 
   const file = await compressImage(raw);
+  const presigned = await getPresignedUrl({ folder, fileName: file.name });
+  if (!presigned.ok) return presigned;
 
-  try {
-    const { signedUrl, key } = await getPresignedUrl(folder, file.name, file.type);
+  const { signedUrl, key } = presigned.data;
+  const res = await fetch(signedUrl, {
+    method: "PUT",
+    body: file,
+    headers: { "Content-Type": file.type },
+  }).catch(() => null);
+  if (!res?.ok) return failed("Upload failed, please try again");
 
-    const uploadRes = await fetch(signedUrl, {
-      method: "PUT",
-      body: file,
-      headers: { "Content-Type": file.type },
-    });
-
-    if (!uploadRes.ok) {
-      return { success: false, status_code: uploadRes.status, message: "Upload to S3 failed", data: null };
-    }
-
-    return { success: true, status_code: 200, message: "File uploaded successfully", data: { key } };
-  } catch {
-    return { success: false, status_code: 500, message: "Upload failed. Please try again.", data: null };
-  }
+  return { ok: true, data: { key } };
 }

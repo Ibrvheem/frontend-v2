@@ -33,6 +33,7 @@ export default function ControlledInput({
   icon,
   rightLink,
   rightAddon,
+  autoComplete,
 }: {
   name: string;
   label?: string;
@@ -56,6 +57,7 @@ export default function ControlledInput({
   rightLink?: { label: string; href: string };
   /** Optional decorative element rendered inside the input on the right */
   rightAddon?: ReactNode;
+  autoComplete?: string;
 }) {
   const [showPassword, setShowPassword] = useState(false);
   const [hasShownError, setHasShownError] = useState(false);
@@ -104,7 +106,7 @@ export default function ControlledInput({
             <FormControl>
               <div className="relative">
                 {icon && (
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none flex text-faint z-10">
+                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none flex text-muted-foreground z-10">
                     {icon}
                   </span>
                 )}
@@ -119,6 +121,7 @@ export default function ControlledInput({
                   placeholder={placeholder}
                   defaultValue={defaultValue}
                   min={min}
+                  autoComplete={autoComplete}
                   type={showPassword ? "text" : type}
                   style={icon ? { paddingLeft: "42px" } : undefined}
                   {...field}

@@ -8,7 +8,7 @@ user-invocable: true
 - `DESIGN.md` at the repo root is the source of truth for how the UI looks (colour, type, spacing, radius, states, copy, icons)
 - Read it before building or changing any UI
 - Rounding: `rounded-lg` for cards, dialogs, buttons, inputs; `rounded-md` for small bits. Nothing else
-- No icons unless Ibrahim approved that specific icon in that spot
+- No icons unless the project owner approved that specific icon in that spot
 
 ## Rule #2 — Pages and Layouts Are Always Server Components
 - `page.tsx` and `layout.tsx` files must never have `"use client"`
@@ -30,79 +30,18 @@ user-invocable: true
 - **DOM measurements / third-party lib setup** → the rare 1% where it is acceptable
 - If you are about to write `useEffect`, stop and ask: can this be a server component, a server action, or derived state?
 
-## Backend Communication Patterns
+## Data Patterns
 
-> Full usage guide — including the Controlled* form component reference and a
-> complete worked example — lives in the `forms-and-services` skill. The sections
-> below are the enforced rules.
+> The full guide, with a worked example, is the `forms-and-services` skill. These are
+> the enforced rules.
 
-### Implementing a new endpoint — always follow this order
-1. Fetch the backend's API docs (e.g. the Swagger UI at `${BASE_URL}/docs` — set the real URL for your backend here) and find the endpoint to confirm the HTTP method, path, request body, and response shape
-2. Create `types.ts` with Zod schemas derived from the actual response (use `paginatedApiResponse` for list endpoints, `apiResponse` for single-resource endpoints, plain `z.object` for non-API-envelope shapes)
-3. Create or update `service.ts` with `"use server"` and the correct `api.*` call
-
-Never guess the method or shape — always verify against the docs first.
-
-If the backend exposes an OpenAPI JSON spec (e.g. `${BASE_URL}/docs-json`), use Bash + curl to fetch and resolve schemas — WebFetch cannot reach localhost:
-```bash
-curl -s http://localhost:PORT/docs-json | python3 -c "
-import sys, json
-spec = json.load(sys.stdin)
-schemas = spec.get('components', {}).get('schemas', {})
-def resolve(obj, schemas):
-    if isinstance(obj, dict):
-        if '\$ref' in obj: return resolve(schemas.get(obj['\$ref'].split('/')[-1], {}), schemas)
-        return {k: resolve(v, schemas) for k, v in obj.items()}
-    if isinstance(obj, list): return [resolve(i, schemas) for i in obj]
-    return obj
-# Print a specific path:
-path = spec['paths'].get('/your/endpoint', {})
-print(json.dumps(resolve(path, schemas), indent=2))
-"
-```
-
-### The HTTP client — `lib/api.ts`
-- **Never use `fetch` directly.** All backend calls go through the `api` object from `@/lib/api`
-- Available methods: `api.get(endpoint)`, `api.post(endpoint, payload)`, `api.put(endpoint, payload)`, `api.patch(endpoint, payload)`, `api.delete(endpoint, payload?)`, `api.formData(endpoint, formData)`
-- The client automatically attaches the `Authorization: Bearer` token from cookies and retries once on 401 with a refreshed token — do not handle this manually
-
-### Service files
-- Every feature gets a `service.ts` co-located at `app/(section)/[feature]/service.ts`
-- Always has `"use server"` at the top — these are server actions, never called from client components
-- Every function wraps the call in `try/catch` and returns the error on failure:
-  ```ts
-  "use server";
-  import api from "@/lib/api";
-
-  export async function getThings(params?: { page?: number; limit?: number }) {
-    const query = new URLSearchParams();
-    if (params?.page) query.set("page", String(params.page));
-    if (params?.limit) query.set("limit", String(params.limit));
-    const endpoint = query.toString() ? `things?${query}` : "things";
-    try {
-      return await api.get(endpoint);
-    } catch (error) {
-      return error;
-    }
-  }
-
-  export async function CreateThing(payload: CreateThingPayload) {
-    try {
-      return await api.post("things", payload);
-    } catch (error) {
-      return error;
-    }
-  }
-  ```
-- Naming: reads use `camelCase` (`getGames`), mutations use `PascalCase` (`SignIn`, `CreateThing`)
-- Query params for pagination/filtering: build with `URLSearchParams` and append to the endpoint string
-
-### Auth helpers — `lib/auth.ts`
-- Tokens live in httpOnly cookies — never in `localStorage` or JS-accessible state
-- `getCurrentUser()` — decodes the JWT from cookies; use this in server components to get the logged-in user
-- `setAuthTokens({ access_token, refresh_token })` — call after a successful login response
-- `logout()` — clears both cookies and redirects to `/sign-in`
-- Never access cookies directly; always go through these helpers
+- Every feature gets a `service.ts` at `app/(section)/[feature]/service.ts` with `"use server"` at the top
+- Every export in it goes through `action()` from `@/lib/action`, reads included. That is what checks the session and the input
+- Always filter by `user.id` or check the role. Signed in does not mean allowed
+- Callers branch on `result.ok`. Show `result.error.message`, never a raw error
+- Naming: reads use `camelCase` (`getGames`), mutations use `PascalCase` (`CreateThing`)
+- Payload schemas live in `types.ts`. Row types come from the table with `$inferSelect`
+- Server code gets the user from `getUser()` in `@/lib/auth/server`. Client code uses `authClient` from `@/lib/auth/client`. Never read the session cookie yourself
 
 ## Rule #5 — Avoid Icons
 - Do not use icons by default. Prefer text labels, abbreviations, or typographic treatments
@@ -131,12 +70,12 @@ export function useSomeFeature() {
   const { handleSubmit, formState: { isSubmitting } } = form;
 
   const onSubmit = handleSubmit(async (data) => {
-    const response = await SomeAction(data);
-    if (!response.success) {
-      toast.info(response.message);
+    const result = await SomeAction(data);
+    if (!result.ok) {
+      toast.error(result.error.message);
       return;
     }
-    toast.success(response.message);
+    toast.success("Saved");
     push("/somewhere");
   });
 
@@ -163,10 +102,10 @@ export function useSomeAction(id: number, initialState: boolean) {
     setState(!state); // optimistic update
 
     startTransition(async () => {
-      const response = await SomeAction(id);
-      if (!response?.success) {
+      const result = await SomeAction({ id });
+      if (!result.ok) {
         setState(prev); // revert on failure
-        toast.error(response?.message || "Something went wrong");
+        toast.error(result.error.message);
       }
     });
   };

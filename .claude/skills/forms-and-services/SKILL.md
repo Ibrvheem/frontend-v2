@@ -1,12 +1,12 @@
 ---
 name: forms-and-services
-description: Usage guide for building forms (Controlled* components + _hooks/use-* form hooks) and calling the backend (lib/api client, service.ts, types.ts) — includes the Controlled component reference and a full worked example
+description: Usage guide for building forms (Controlled* components + _hooks/use-* form hooks) and reading and writing data (service.ts, action(), types.ts) — includes the Controlled component reference and a full worked example
 user-invocable: true
 ---
 
 # Forms & Services — Usage Guide
 
-How every feature talks to the backend and renders forms. The *rules* are enforced
+How every feature reads and writes data and renders forms. The *rules* are enforced
 by the `design-rules` skill; this is the how-to reference.
 
 ## Feature anatomy
@@ -18,110 +18,90 @@ app/(dashboard)/posts/
   page.tsx          server component — fetches via service, never "use client"
   loading.tsx       route-level skeleton
   types.ts          Zod schemas + inferred types
-  service.ts        "use server" actions calling api.*
+  service.ts        reads, and mutations wrapped in action()
   _components/      client components (forms, cards, modals)
   _hooks/           use-[feature].ts form/mutation hooks
 ```
 
-Data flows: `page.tsx` → `service.ts` → `lib/api.ts` → backend, and forms flow:
+Data flows: `page.tsx` → `service.ts` → database, and forms flow:
 `_components/form.tsx` → `_hooks/use-x.ts` → `service.ts`.
 
-## The API layer
+## The data layer
 
-### `lib/api.ts` — the HTTP client
+### The database
 
-**Never call `fetch` directly.** Import the `api` object:
+Tables live in the `schema` folder of `@repo/database`. After changing one, run
+`pnpm db:generate` and restart `pnpm dev`. Import everything from the package root,
+including query helpers like `eq`:
 
 ```ts
-import api from "@/lib/api";
-
-api.get(endpoint)              // GET    (optional 2nd arg: RequestInit overrides)
-api.post(endpoint, payload)    // POST   JSON body
-api.put(endpoint, payload)     // PUT
-api.patch(endpoint, payload)   // PATCH
-api.delete(endpoint, payload?) // DELETE (optional body)
-api.formData(endpoint, fd)     // POST multipart FormData (no Content-Type header)
+import { db, schema, desc, eq } from "@repo/database";
 ```
 
-What it does for you:
-- Reads the access token from httpOnly cookies and attaches `Authorization: Bearer`
-- On a 401, refreshes the token once (`auth/refresh`) and retries the request
-- On non-2xx, resolves (does **not** throw) with `{ ...errorBody, status }` — so
-  check `response.success` / `response.status`, don't try/catch for API errors
-- Endpoints are **relative paths without a leading slash** (`"users/me"`, not `"/users/me"`);
-  the base URL comes from `process.env.BASE_URL`
-
-The backend envelope is `{ success, status_code, message, data, meta? }`.
-
-### `service.ts` — server actions
-
-Every backend call goes through a co-located `service.ts`:
+### `service.ts` — reads and mutations
 
 ```ts
 "use server";
 
-import api from "@/lib/api";
-import type { CreatePostPayload } from "./types";
+import { db, schema, desc, eq } from "@repo/database";
+import { action } from "@/lib/action";
+import { createPostPayload, getPostsPayload } from "./types";
 
 // reads: camelCase
-export async function getPosts(params?: { page?: number; limit?: number }) {
-  const query = new URLSearchParams();
-  if (params?.page) query.set("page", String(params.page));
-  if (params?.limit) query.set("limit", String(params.limit));
-  const endpoint = query.toString() ? `posts?${query}` : "posts";
-  try {
-    return await api.get(endpoint);
-  } catch (error) {
-    return error;
-  }
-}
+export const getPosts = action({ input: getPostsPayload }, async ({ input, user }) =>
+  db
+    .select()
+    .from(schema.posts)
+    .where(eq(schema.posts.userId, user.id))
+    .orderBy(desc(schema.posts.createdAt))
+    .limit(input.limit),
+);
 
 // mutations: PascalCase
-export async function CreatePost(payload: CreatePostPayload) {
-  try {
-    return await api.post("posts", payload);
-  } catch (error) {
-    return error;
-  }
-}
+export const CreatePost = action({ input: createPostPayload }, async ({ input, user }) => {
+  const [post] = await db
+    .insert(schema.posts)
+    .values({ ...input, userId: user.id })
+    .returning();
+  return post;
+});
 ```
 
 Rules:
-- `"use server"` at the top, always
-- Wrap in try/catch and **return** the error (callers branch on `response.success`)
-- Reads `camelCase` (`getPosts`), mutations `PascalCase` (`CreatePost`, `SignIn`)
-- Pagination/filters via `URLSearchParams`
-- Auth: after a successful login/refresh response call `setAuthTokens()` from
-  `@/lib/auth`; for logout use the existing `logOut()` in `app/(dashboard)/service.ts`
+- `"use server"` at the top, always. Every export can be called from the browser, so
+  every export goes through `action()`
+- `action()` refuses signed-out users, validates `input` with Zod and catches errors.
+  Pass `public: true` only for things anyone may call; `user` can then be null
+- Being signed in is not enough: always filter by `user.id` (or check the role) so
+  people can't read or change someone else's rows
+- It resolves to a `Result`: `{ ok: true, data }` or `{ ok: false, error: { code, message, fields? } }`.
+  It never throws, so branch on `result.ok`
+- To fail on purpose, throw `notFound()`, `forbidden()` or `conflict("...")` from `@/lib/result`.
+  Other errors are logged and the user sees a generic message
+- API routes use `route()` from `@/lib/action`, which returns the same shape as JSON.
+  It does not check the session, so call `getUser()` yourself
+
+### Auth
+
+- Server: `getUser()` from `@/lib/auth/server` returns the user or null
+- Client: `authClient` from `@/lib/auth/client` for sign in, sign up and sign out. The auth
+  forms call it directly instead of a `service.ts`, which keeps Better Auth's rate limits
 
 ### `types.ts` — Zod schemas
 
-All API types are Zod schemas (never plain `interface`), using the envelope
-helpers from `@/lib/schemas`:
-
 ```ts
 import { z } from "zod";
-import { apiResponse, paginatedApiResponse } from "@/lib/schemas";
 
-export const postSchema = z.object({
-  id: z.string(),
-  title: z.string(),
-  createdAt: z.string(),
-});
-
-export const postResponseSchema = apiResponse(postSchema);            // single resource
-export const postsResponseSchema = paginatedApiResponse(postSchema);  // list + meta
-
+export const getPostsPayload = z.object({ limit: z.number().int().min(1).max(100) });
 export const createPostPayload = z.object({
   title: z.string().min(1, "Title is required"),
 });
 
-export type Post = z.infer<typeof postSchema>;
 export type CreatePostPayload = z.infer<typeof createPostPayload>;
 ```
 
-Derive schemas from the backend's actual response (check its API docs / OpenAPI
-spec first — never guess the shape).
+Row types come from the table: `typeof schema.posts.$inferSelect`. For lists with pages,
+return `Paginated<T>` from `@/lib/result` and pass its `meta` to `AppPagination`.
 
 ## The form layer
 
@@ -147,12 +127,12 @@ export function useCreatePost() {
   const { handleSubmit, formState: { isSubmitting } } = form;
 
   const onSubmit = handleSubmit(async (data) => {
-    const response = await CreatePost(data);
-    if (!response?.success) {
-      toast.error(response?.message ?? "Something went wrong");
+    const result = await CreatePost(data);
+    if (!result.ok) {
+      toast.error(result.error.message);
       return;
     }
-    toast.success(response.message);
+    toast.success("Post created");
     push("/posts");
   });
 
@@ -175,10 +155,12 @@ export function CreatePostForm() {
 
   return (
     <Form {...form}>
-      <ControlledInput name="title" label="Title" placeholder="My post" />
-      <Button loading={isSubmitting} onClick={() => onSubmit()}>
-        Create
-      </Button>
+      <form onSubmit={onSubmit} noValidate className="space-y-4">
+        <ControlledInput name="title" label="Title" />
+        <Button type="submit" loading={isSubmitting}>
+          Create post
+        </Button>
+      </form>
     </Form>
   );
 }
@@ -229,10 +211,10 @@ export function useToggleLike(id: string, initial: boolean) {
     const prev = liked;
     setLiked(!liked); // optimistic
     startTransition(async () => {
-      const response = await ToggleLike(id);
-      if (!response?.success) {
+      const result = await ToggleLike({ id });
+      if (!result.ok) {
         setLiked(prev); // revert
-        toast.error(response?.message ?? "Something went wrong");
+        toast.error(result.error.message);
       }
     });
   };
@@ -243,9 +225,9 @@ export function useToggleLike(id: string, initial: boolean) {
 
 ## Checklist for a new feature
 
-1. Confirm endpoint method/path/shapes against the backend API docs
-2. `types.ts` — Zod payload + response schemas (`apiResponse`/`paginatedApiResponse`)
-3. `service.ts` — `"use server"`, try/catch, correct naming
+1. Add or change tables in the database schema, then `pnpm db:generate`
+2. `types.ts` — Zod payload schemas
+3. `service.ts` — `"use server"`, `action()`, filtered by `user.id`, correct naming
 4. `_hooks/use-[feature].ts` — form hook (or `useTransition` mutation hook)
 5. `_components/` — `<Form {...form}>` + `Controlled*` + `<Button loading>`
 6. `page.tsx` stays a server component; add `loading.tsx` skeleton

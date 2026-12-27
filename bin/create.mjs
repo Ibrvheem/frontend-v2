@@ -56,6 +56,15 @@ const at = (...parts) => path.join(dest, ...parts);
 const remove = (...parts) => fs.rmSync(at(...parts), { recursive: true, force: true });
 const readJson = (file) => JSON.parse(fs.readFileSync(at(file), "utf8"));
 const writeJson = (file, data) => fs.writeFileSync(at(file), JSON.stringify(data, null, 2) + "\n");
+// replaces text that must be there, so a template change can't silently break this script
+const swap = (file, pairs) =>
+  edit(file, (s) => {
+    for (const [from, to] of pairs) {
+      if (!s.includes(from)) fail(`Template problem: "${from}" is not in ${file}.`);
+      s = s.replace(from, to);
+    }
+    return s;
+  });
 const edit = (file, fn) => fs.writeFileSync(at(file), fn(fs.readFileSync(at(file), "utf8")));
 
 console.log(`\nCreating ${name} (${mode === "mono" ? "monorepo" : "single app"})...`);
@@ -79,7 +88,7 @@ edit("README.md", (s) => {
   }
   s = s.replace(new RegExp(`<!-- /?${mode} -->\\n`, "g"), "");
   s = s.replace(/^# .*/, `# ${name}`);
-  return mode === "single" ? s.replaceAll("cd apps/webapp && ", "").replaceAll("apps/webapp/", "") : s;
+  return mode === "single" ? s.replaceAll("cd apps/webapp && ", "").replaceAll("apps/webapp/", "").replaceAll("packages/database/src", "lib/db") : s;
 });
 
 const app = mode === "mono" ? "apps/webapp" : ".";
@@ -109,9 +118,11 @@ run("git", ["init", "--quiet"], dest);
 console.log(`
 Done. Next:
   cd ${path.relative(process.cwd(), dest) || "."}${installed ? "" : "\n  pnpm install"}
-  add DATABASE_URL to ${path.join(app, ".env")}
-  pnpm db:migrate
   pnpm dev
+
+That's all: sign up works right away with a built-in local database,
+and email codes print in the terminal. Before you deploy, add your own
+DATABASE_URL and email key to ${path.join(app, ".env")}.
 `);
 
 // one plain Next.js app: webapp moves to the root, the database package becomes lib/db
@@ -127,14 +138,18 @@ function flatten() {
   fs.renameSync(at("packages/database/src"), at("lib/db"));
   fs.renameSync(at("packages/database/migrations"), at("migrations"));
   fs.renameSync(at("packages/database/drizzle.config.ts"), at("drizzle.config.ts"));
+  fs.renameSync(at("packages/database/scripts"), at("scripts"));
   for (const old of ["apps", "packages", "turbo.json"]) remove(old);
 
-  edit("drizzle.config.ts", (s) =>
-    s
-      .replace("// one .env for the whole repo, it lives with the webapp\n", "")
-      .replace("../../apps/webapp/.env", ".env")
-      .replace("./src/schema/index.ts", "./lib/db/schema/index.ts"),
-  );
+  swap("drizzle.config.ts", [
+    ["// one .env for the whole repo, it lives with the webapp\n", ""],
+    ["../../apps/webapp/.env", ".env"],
+    ["./src/schema/index.ts", "./lib/db/schema/index.ts"],
+  ]);
+  swap("scripts/with-db.mjs", [
+    ['"../../../"', '"../"'],
+    ["apps/webapp/.env", ".env"],
+  ]);
   edit("pnpm-workspace.yaml", (s) => s.replace(/^packages:\n(?:[ \t]+-.*\n)+\n*/m, ""));
   edit(".gitignore", (s) => s.replace(/\n+# turbo\n\.turbo\n?/, "\n"));
 
@@ -155,7 +170,7 @@ function flatten() {
     version: web.version,
     private: true,
     packageManager: root.packageManager,
-    scripts: { ...web.scripts, ...dbScripts },
+    scripts: { ...web.scripts, dev: "node scripts/with-db.mjs next dev", ...dbScripts },
     dependencies: sorted(dependencies),
     devDependencies: sorted({ ...db.devDependencies, ...web.devDependencies }),
   });

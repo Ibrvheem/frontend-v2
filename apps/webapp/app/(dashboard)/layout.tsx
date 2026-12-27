@@ -1,4 +1,5 @@
 import { Suspense, ReactNode } from "react";
+import { redirect } from "next/navigation";
 import { AppSidebar } from "@/components/app-sidebar";
 import { DynamicBreadcrumb } from "@/components/dynamic-breadcrumb";
 import { Separator } from "@/components/ui/separator";
@@ -9,12 +10,15 @@ import {
 } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import UserProfile from "@/components/molecules/user-profile";
+import { getUser } from "@/lib/auth/server";
 
 // Every dashboard route is authenticated (reads cookies) and must render per-request.
 // Without this, `next build` tries to statically prerender them, which fails.
 export const dynamic = "force-dynamic";
 
 export default async function layout({ children }: { children: ReactNode }) {
+  if (!(await getUser())) redirect("/sign-in");
+
   return (
     <SidebarProvider>
       <AppSidebar />

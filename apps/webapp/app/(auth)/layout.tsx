@@ -1,15 +1,17 @@
 import type { ReactNode } from "react";
+import { redirect } from "next/navigation";
 import { LegalFooter } from "@/components/molecules/legal-footer";
+import { getUser } from "@/lib/auth/server";
 
-// Wraps every auth screen with a pinned legal footer bar — solid background so the
-// links stay legible over the form grid and visual panel.
-export default function AuthLayout({ children }: { children: ReactNode }) {
+export default async function AuthLayout({ children }: { children: ReactNode }) {
+  if (await getUser()) redirect("/home");
+
   return (
-    <>
-      {children}
-      <div className="fixed inset-x-0 bottom-0 z-30 flex justify-center border-t border-border bg-background px-4 py-2.5">
+    <div className="flex min-h-svh flex-col">
+      <div className="flex flex-1 flex-col">{children}</div>
+      <footer className="border-t border-border bg-background px-4 py-3">
         <LegalFooter />
-      </div>
-    </>
+      </footer>
+    </div>
   );
 }
