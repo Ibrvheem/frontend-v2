@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // creates a new project from this template:
-//   npx github:Ibrvheem/frontend-v2 my-app --mono | --single [--backend]
+//   npx github:Ibrvheem/frontend-v2 my-app --mono | --single [--backend] [--github]
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import fs from "node:fs";
@@ -8,7 +8,7 @@ import path from "node:path";
 import { createInterface } from "node:readline/promises";
 
 const REPO = process.env.TEMPLATE_REPO || "https://github.com/Ibrvheem/frontend-v2.git";
-const USAGE = "Usage: npx github:Ibrvheem/frontend-v2 <name> --mono | --single [--backend]";
+const USAGE = "Usage: npx github:Ibrvheem/frontend-v2 <name> --mono | --single [--backend] [--github]";
 
 function fail(message) {
   console.error(`\n${message}`);
@@ -25,7 +25,7 @@ if (args.includes("--help") || args.includes("-h")) {
   process.exit(0);
 }
 const unknown = args.find(
-  (a) => a.startsWith("-") && !["--mono", "--single", "--backend", "--no-install"].includes(a),
+  (a) => a.startsWith("-") && !["--mono", "--single", "--backend", "--github", "--no-install"].includes(a),
 );
 if (unknown) fail(`Unknown option ${unknown}\n${USAGE}`);
 if (args.includes("--mono") && args.includes("--single")) fail("Pick --mono or --single, not both.");
@@ -34,6 +34,8 @@ let target = args.find((a) => !a.startsWith("-"));
 let mode = args.includes("--mono") ? "mono" : args.includes("--single") ? "single" : null;
 // login: built in (Better Auth and a database), or your own backend
 let backend = args.includes("--backend");
+// null, "private" or "public". nothing goes online unless asked
+let github = args.includes("--github") ? "private" : null;
 
 if (!target || !mode) {
   if (!process.stdin.isTTY) fail(USAGE);
@@ -48,6 +50,11 @@ if (!target || !mode) {
     const answer = (await rl.question("Login: built-in or your own backend? (Enter for built-in / backend): ")).trim().toLowerCase();
     if (["", "built-in", "builtin"].includes(answer)) break;
     if (["backend", "b"].includes(answer)) backend = true;
+  }
+  while (!github) {
+    const answer = (await rl.question("Create a GitHub repo? (Enter for no / private / public): ")).trim().toLowerCase();
+    if (["", "no", "n"].includes(answer)) break;
+    if (["private", "public"].includes(answer)) github = answer;
   }
   rl.close();
 }
@@ -126,7 +133,12 @@ if (!args.includes("--no-install")) {
   }
 }
 
-run("git", ["init", "--quiet"], dest);
+const committed =
+  run("git", ["init", "--quiet", "--initial-branch=main"], dest) &&
+  run("git", ["add", "--all"], dest) &&
+  run("git", ["commit", "--quiet", "--message", "first commit"], dest);
+if (!committed) console.error("\nCould not make the first commit. Your project is fine, commit it yourself.");
+if (github) createRepo();
 
 console.log(`
 Done. Next:
@@ -142,6 +154,17 @@ and email codes print in the terminal. Before you deploy, add your own
 DATABASE_URL and email key to ${path.join(app, ".env")}.`
 }
 `);
+
+// puts the project on GitHub with the gh tool. the project stays usable if any of it fails
+function createRepo() {
+  const command = ["repo", "create", name, `--${github}`, "--source=.", "--push"];
+  let problem = null;
+  if (!committed) problem = "There is no commit to push yet.";
+  else if (!run("gh", ["--version"], dest, "ignore")) problem = "The gh tool is not installed. Get it from https://cli.github.com";
+  else if (!run("gh", ["auth", "status"], dest, "ignore")) problem = "You are not signed in to GitHub. Run: gh auth login";
+  else if (!run("gh", command, dest)) problem = "GitHub refused, see the message above.";
+  if (problem) console.error(`\nNo GitHub repo yet. ${problem}\nThen run this inside the project:\n  gh ${command.join(" ")}`);
+}
 
 // your backend owns the users and the data: swap the login code, drop Better Auth and the database
 function useBackend() {

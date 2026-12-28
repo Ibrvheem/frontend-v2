@@ -26,7 +26,9 @@ Then `cd my-app && pnpm dev`. Sign up works right away, with nothing to fill in.
 
 Already have a backend with its own login? Add `--backend`. You get the same screens calling your API at `BASE_URL`, without Better Auth or a database.
 
-Leave the flags out and it asks. The backend version of the login code is in `bin/backend`, and is copied over `apps/webapp`. It copies the template, sets the name, writes `.env`, installs packages and runs `git init`. Work on the template itself in the monorepo layout; the single app is generated from it.
+Add `--github` to also create a private GitHub repo and push to it. This needs the [gh](https://cli.github.com) tool, signed in.
+
+Leave the flags out and it asks. The backend version of the login code is in `bin/backend`, and is copied over `apps/webapp`. It copies the template, sets the name, writes `.env`, installs packages and makes the first commit. Work on the template itself in the monorepo layout; the single app is generated from it.
 
 <!-- /template -->
 ## Stack
