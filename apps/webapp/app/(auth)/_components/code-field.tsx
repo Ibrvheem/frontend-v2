@@ -14,7 +14,7 @@ export function CodeField({ email, type }: { email: string; type: CodeType }) {
         <div className="space-y-2">
           <OtpInput value={field.value} onChange={field.onChange} />
           {fieldState.error && (
-            <p className="text-xs text-danger">{fieldState.error.message}</p>
+            <p className="text-sm text-destructive">{fieldState.error.message}</p>
           )}
           <Button
             type="button"

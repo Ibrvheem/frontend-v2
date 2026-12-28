@@ -96,7 +96,7 @@ export default function ControlledCombobox<
                     aria-expanded={open}
                     disabled={disabled}
                     className={cn(
-                      "w-full justify-between bg-[#252239] shadow-custom-drop h-10",
+                      "w-full justify-between h-10 border-transparent bg-field font-normal shadow-none hover:bg-field dark:border-input dark:bg-field",
                       !field.value && "text-muted-foreground",
                       className,
                     )}

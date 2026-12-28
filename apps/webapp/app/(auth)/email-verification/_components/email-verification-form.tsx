@@ -11,7 +11,7 @@ export function EmailVerificationForm({ email }: { email: string }) {
 
   return (
     <AuthCard
-      title="Verify your email"
+      title="Check your email"
       description={`Enter the 6-digit code we sent to ${email}.`}
       footer={{ text: "Wrong email?", label: "Go back", href: "/sign-up" }}
     >

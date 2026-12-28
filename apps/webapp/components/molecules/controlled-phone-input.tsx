@@ -38,7 +38,7 @@ interface ControlledPhoneInputProps {
 // Mirrors the shared <Input> base styling so the country trigger sits flush with
 // the number field.
 const TRIGGER_BASE =
-  "flex items-center gap-1.5 shrink-0 border border-input bg-transparent px-3 text-base outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 dark:bg-input/30";
+  "flex items-center gap-1.5 shrink-0 my-0.5 h-10 rounded-md bg-field px-3 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 dark:shadow-field";
 
 // A country dial-code picker + national number input. Writes a single E.164
 // string (e.g. "+2348012345678") to the form field so validation stays simple.
@@ -90,7 +90,7 @@ export default function ControlledPhoneInput({
               disabled={disabled}
               className={cn(
                 TRIGGER_BASE,
-                fieldState.error && "border-red-500",
+                fieldState.error && "ring-2 ring-destructive/60",
                 inputClassName,
               )}
             >
@@ -148,15 +148,14 @@ export default function ControlledPhoneInput({
           onChange={(e) => commit(country, e.target.value)}
           placeholder={placeholder}
           className={cn(
-            "flex-1",
-            fieldState.error && "border-red-500",
+            fieldState.error && "ring-2 ring-destructive/60",
             inputClassName,
           )}
         />
       </div>
 
       {fieldState.error && (
-        <p className="text-[12px] text-danger">{fieldState.error.message}</p>
+        <p className="text-sm text-destructive">{fieldState.error.message}</p>
       )}
     </div>
   );

@@ -79,12 +79,10 @@ export default function ControlledDateTimePicker({
           {label && (
             <FormLabel className="text-sm font-medium">
               {label}{" "}
-              {optional ? (
+              {optional && (
                 <span className="text-muted-foreground font-normal text-xs">
                   (optional)
                 </span>
-              ) : (
-                <span className="text-red-500 hidden">*</span>
               )}
             </FormLabel>
           )}
@@ -95,9 +93,9 @@ export default function ControlledDateTimePicker({
                   disabled={disabled}
                   variant={"outline"}
                   className={cn(
-                    "w-full justify-between text-left font-normal h-[48px]",
+                    "w-full justify-between text-left h-10 border-transparent bg-field font-normal shadow-none hover:bg-field dark:border-input dark:bg-field",
                     !field.value && "text-muted-foreground",
-                    fieldState.error && "border-red-500",
+                    fieldState.error && "ring-2 ring-destructive/60",
                     className
                   )}
                 >

@@ -8,7 +8,9 @@ It has one way to do each thing:
 - Every server action goes through `action()` and returns a `Result`.
 - Every form uses the `Controlled*` fields with its own hook.
 - Every feature has the same folder shape.
-- Colours and corner sizes come from `DESIGN.md`, not from each page.
+- Colours, spacing and motion come from `DESIGN.md`, not from each page.
+
+The look is quiet and monochrome, in light and dark, with small, quick animations. The starter home page has a Components tab that shows it all.
 
 The same rules ship as Claude Code skills, so AI-written code follows them too.
 
@@ -109,7 +111,7 @@ Set these on your host:
 
 1. `package.json`: change `name`.
 2. `apps/webapp/lib/config.ts`: app name, description and company.
-3. `apps/webapp/app/globals.css`: `--brand` and `--brand-text`.
+3. `apps/webapp/app/globals.css`: `--hue` and `--tint` set the grey for both themes. For a brand colour, change `--primary`.
 4. `apps/webapp/app/icon.svg`: your icon.
 5. `apps/webapp/app/(legal)`: replace the placeholder policies.
 6. `DESIGN.md`: adjust the rules to your product.
@@ -120,10 +122,12 @@ Set these on your host:
 ```
 apps/webapp/
   app/(auth)/        sign-in, sign-up, email verification, password reset
-  app/(dashboard)/   signed-in app: sidebar and header in layout.tsx
+  app/(dashboard)/   signed-in app, with the top bar in layout.tsx
   app/(legal)/       policy placeholders
+  components/nav-links.tsx  the pages in the top bar
   components/ui/     shadcn components
-  components/molecules/  Controlled* form fields, OTP input, pagination, dropzone
+  components/molecules/  form fields, tabs, empty and error states, pagination, dropzone
+  components/motion/     entrance animations
   lib/config.ts      app name and branding
   lib/action.ts      wrappers for server actions and API routes
   lib/result.ts      the Result shape they return
@@ -137,10 +141,12 @@ packages/database/   Drizzle schema, migrations, db client and the local dev dat
 <!-- single -->
 ```
 app/(auth)/        sign-in, sign-up, email verification, password reset
-app/(dashboard)/   signed-in app: sidebar and header in layout.tsx
+app/(dashboard)/   signed-in app, with the top bar in layout.tsx
 app/(legal)/       policy placeholders
+components/nav-links.tsx  the pages in the top bar
 components/ui/     shadcn components
-components/molecules/  Controlled* form fields, OTP input, pagination, dropzone
+components/molecules/  form fields, tabs, empty and error states, pagination, dropzone
+components/motion/     entrance animations
 lib/config.ts      app name and branding
 lib/action.ts      wrappers for server actions and API routes
 lib/result.ts      the Result shape they return

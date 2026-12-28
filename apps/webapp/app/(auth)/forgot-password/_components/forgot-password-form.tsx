@@ -17,7 +17,7 @@ export function ForgotPasswordForm() {
     >
       <Form {...form}>
         <form onSubmit={onSubmit} noValidate className="space-y-4">
-          <ControlledInput name="email" label="Email" type="email" autoComplete="email" />
+          <ControlledInput name="email" label="Email" type="email" placeholder="you@example.com" autoComplete="email" />
           <Button type="submit" className="w-full" loading={isSubmitting}>
             Send reset code
           </Button>

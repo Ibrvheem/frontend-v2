@@ -55,7 +55,7 @@ export function OtpInput({ value, onChange, disabled, className }: OtpInputProps
   }
 
   return (
-    <div className={cn("flex w-full gap-2", className)}>
+    <div className={cn("flex w-full justify-between gap-2", className)}>
       {digits.map((digit, i) => (
         <input
           key={i}
@@ -69,7 +69,7 @@ export function OtpInput({ value, onChange, disabled, className }: OtpInputProps
           onKeyDown={(e) => handleKeyDown(i, e)}
           onPaste={handlePaste}
           onFocus={(e) => e.target.select()}
-          className="h-12 w-full min-w-0 rounded-lg border border-input bg-card text-center text-lg font-semibold tabular-nums outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-40 disabled:cursor-not-allowed"
+          className="h-12 w-12 min-w-0 rounded-md border border-input bg-transparent text-center text-lg tabular-nums shadow-xs outline-none transition-all focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30"
           aria-label={`Digit ${i + 1}`}
         />
       ))}

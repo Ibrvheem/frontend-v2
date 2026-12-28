@@ -11,17 +11,18 @@ export function SignInForm() {
 
   return (
     <AuthCard
-      title="Sign in"
-      description="Welcome back. Sign in to continue."
+      title="Welcome back"
+      description="Sign in to continue."
       footer={{ text: "Don't have an account?", label: "Create account", href: "/sign-up" }}
     >
       <Form {...form}>
         <form onSubmit={onSubmit} noValidate className="space-y-4">
-          <ControlledInput name="email" label="Email" type="email" autoComplete="email" />
+          <ControlledInput name="email" label="Email" type="email" placeholder="you@example.com" autoComplete="email" />
           <ControlledInput
             name="password"
             label="Password"
             type="password"
+            placeholder="Your password"
             autoComplete="current-password"
             showEyeIcon
             rightLink={{ label: "Forgot password?", href: "/forgot-password" }}

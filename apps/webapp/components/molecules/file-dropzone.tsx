@@ -96,10 +96,10 @@ export default function FileDropzone({
       <label className="text-sm font-medium mb-2 block">{label}</label>
       <div
         {...getRootProps()}
-        className={`relative border-2 border-dashed overflow-hidden text-center cursor-pointer transition-all ${
+        className={`relative rounded-lg border border-dashed overflow-hidden text-center cursor-pointer transition-all ${
           isDragActive
-            ? "border-primary bg-primary/10"
-            : "border-border hover:border-primary/50 hover:bg-accent/50"
+            ? "border-foreground/50 bg-accent"
+            : "hover:border-foreground/25 hover:bg-accent/50"
         } ${preview ? "p-0" : "p-6"}`}
       >
         <input {...getInputProps()} />
@@ -153,7 +153,7 @@ export default function FileDropzone({
         {file && !preview && (
           <div className="flex flex-col items-center gap-2 p-6">
             <div className="relative">
-              <FileCheck className="h-10 w-10 text-primary" />
+              <FileCheck className="size-6 text-muted-foreground" />
               <Button
                 type="button"
                 variant="ghost"
@@ -174,7 +174,7 @@ export default function FileDropzone({
         {/* Empty state */}
         {!file && !previewUrl && (
           <div className="flex flex-col items-center gap-2">
-            <Upload className="h-10 w-10 text-muted-foreground" />
+            <Upload className="size-6 text-muted-foreground" />
             <p className="text-sm font-medium">
               {isDragActive
                 ? "Drop the file here"

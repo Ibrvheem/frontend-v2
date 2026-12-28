@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { EASE_OUT } from "./stagger-reveal";
 
 /** Subtle entrance: fade + 8px rise, 250ms ease-out. */
 export function FadeIn({
@@ -17,7 +18,7 @@ export function FadeIn({
       className={className}
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25, ease: "easeOut", delay }}
+      transition={{ duration: 0.25, ease: EASE_OUT, delay }}
     >
       {children}
     </motion.div>

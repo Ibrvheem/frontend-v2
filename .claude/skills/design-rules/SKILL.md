@@ -5,9 +5,10 @@ user-invocable: true
 ---
 
 ## Rule #1 — Follow DESIGN.md
-- `DESIGN.md` at the repo root is the source of truth for how the UI looks (colour, type, spacing, radius, states, copy, icons)
+- `DESIGN.md` at the repo root is the source of truth for how the UI looks (colour, type, spacing, radius, motion, states, copy, icons)
 - Read it before building or changing any UI
-- Rounding: `rounded-lg` for cards, dialogs, buttons, inputs; `rounded-md` for small bits. Nothing else
+- Rounding: `rounded-lg` for cards and dialogs, `rounded-md` for buttons, fields, menus and badges, `rounded-full` for avatars and switches
+- Works in light and dark: use tokens only, and check both
 - No icons unless the project owner approved that specific icon in that spot
 
 ## Rule #2 — Pages and Layouts Are Always Server Components
@@ -19,6 +20,7 @@ user-invocable: true
 - Every page or section that fetches data must have a corresponding loading state
 - Use `loading.tsx` next to `page.tsx` for route-level skeletons (Next.js Suspense boundary)
 - For component-level async sections, wrap with `<Suspense fallback={<YourSkeleton />}>`
+- Empty and failed states use `EmptyState` and `ErrorState` from `@/components/molecules/states`
 - Build skeletons with `<Skeleton>` from `@/components/ui/skeleton` — match the shape of the real UI
 - Never leave a blank/empty screen while data loads
 
@@ -149,6 +151,6 @@ dayjs(dateStr).fromNow(); // "3 hours ago"
     {busy && <Loader2 className="animate-spin" />} Save
   </button>
   ```
-- Pick a `variant` (`default` | `outline` | `secondary` | `ghost` | `destructive` | `link`) and `size` (`default` | `sm` | `xs` | `lg` | `icon…`) for styling. Only add `className` for layout (`w-full`, `flex-1`) or a semantic color no variant covers (e.g. `win`/gold — use the `default` variant + the color classes in `className`, not `outline`, which drags in a border and muted hover).
+- Pick a `variant` (`default` | `outline` | `secondary` | `ghost` | `destructive` | `link`) and `size` (`default` | `sm` | `xs` | `lg` | `icon…`) for styling. Only add `className` for layout (`w-full`, `flex-1`).
 - If `disabled` also has non-loading conditions, keep those in `disabled` and let `loading` own the busy state: `<Button loading={busy} disabled={!isValid}>`.
 - The **only** acceptable standalone spinner is a **non-button** status indicator — a search "Searching…" row, a section "loading…" placeholder, etc. Button spinners are never hand-rolled.

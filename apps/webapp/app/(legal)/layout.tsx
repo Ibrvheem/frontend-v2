@@ -9,10 +9,10 @@ export default function LegalLayout({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-svh flex flex-col">
       <header className="border-b border-border">
-        <div className="w-full max-w-[720px] mx-auto px-6 h-16 flex items-center justify-between">
+        <div className="w-full max-w-2xl mx-auto px-6 h-14 flex items-center justify-between">
           <Link
             href="/"
-            className="text-sm font-black uppercase tracking-[0.2em] text-foreground"
+            className="text-lg font-semibold tracking-tight"
           >
             {APP_NAME}
           </Link>
@@ -20,12 +20,12 @@ export default function LegalLayout({ children }: { children: ReactNode }) {
             href="/"
             className="text-xs text-muted-foreground hover:text-foreground transition-colors"
           >
-            Back to app →
+            Back to app
           </Link>
         </div>
       </header>
 
-      <main className="flex-1 w-full max-w-[720px] mx-auto px-6 py-10">
+      <main className="flex-1 w-full max-w-2xl mx-auto px-6 py-14">
         {children}
       </main>
 

@@ -26,12 +26,13 @@ export function SignUpForm() {
     >
       <Form {...form}>
         <form onSubmit={onSubmit} noValidate className="space-y-4">
-          <ControlledInput name="name" label="Name" autoComplete="name" />
-          <ControlledInput name="email" label="Email" type="email" autoComplete="email" />
+          <ControlledInput name="name" label="Name" placeholder="Your name" autoComplete="name" />
+          <ControlledInput name="email" label="Email" type="email" placeholder="you@example.com" autoComplete="email" />
           <ControlledInput
             name="password"
             label="Password"
             type="password"
+            placeholder="Choose a password"
             autoComplete="new-password"
             description="At least 8 characters"
             showEyeIcon
@@ -46,11 +47,11 @@ export function SignUpForm() {
                   </FormControl>
                   <FormLabel className="block text-xs font-normal text-muted-foreground">
                     I agree to the{" "}
-                    <Link href="/terms-of-service" target="_blank" className="text-primary-text hover:underline">
+                    <Link href="/terms-of-service" target="_blank" className="text-foreground underline underline-offset-4">
                       Terms of Service
                     </Link>{" "}
                     and{" "}
-                    <Link href="/privacy-policy" target="_blank" className="text-primary-text hover:underline">
+                    <Link href="/privacy-policy" target="_blank" className="text-foreground underline underline-offset-4">
                       Privacy Policy
                     </Link>
                   </FormLabel>

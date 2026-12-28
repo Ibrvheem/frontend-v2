@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/select";
 import { Button } from "../ui/button";
 import { Loader } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useTransition } from "react";
 
@@ -94,7 +95,10 @@ export default function ControlledSelect({
           >
             <FormControl>
               <SelectTrigger
-                className={`shadow-custom-drop bg-[#252239] border-border ${className}`}
+                className={cn(
+                  "w-full border-transparent bg-field shadow-none data-[size=default]:h-10 dark:border-input dark:bg-field dark:hover:bg-field",
+                  className,
+                )}
               >
                 <SelectValue placeholder={placeholder} />
               </SelectTrigger>
@@ -113,11 +117,11 @@ export default function ControlledSelect({
                     <Button
                       variant="ghost"
                       key="show-more"
-                      className="font-dg text-xl w-full bg-transparent cursor-pointer"
+                      className="w-full"
                       onClick={handleShowMore}
                       disabled={loading}
                     >
-                      Show More
+                      Show more
                     </Button>
                   )}
                 </div>

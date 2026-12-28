@@ -235,6 +235,8 @@ Not RHF-bound (controlled via props, wire with `FormField` yourself if needed):
 
 | Component | Usage |
 |---|---|
+| `PillTabs` (`pill-tabs`) | `tabs: {value, label, content}[]`, with a highlight that glides to the active tab |
+| `EmptyState`, `ErrorState` (`states`) | `title`, `description` and one action as children; `message`, `onRetry`, `retrying` |
 | `OtpInput` (`otp-input`) | 6-digit code entry: `value`, `onChange`, `disabled` — see the auth verification forms |
 | `FileDropzone` (`file-dropzone`) | `onFileChange(file)`, `label`, `accept`, `previewUrl`, `helperText` — pair with `UploadFile` from `app/(dashboard)/storage/service.ts` (presigned-URL upload with client-side image compression) |
 

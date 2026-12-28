@@ -1,47 +1,50 @@
-import { StaggerReveal, StaggerItem } from "@/components/motion/stagger-reveal";
+import { PageWrapper } from "@/components/molecules/page-wrapper";
+import { PillTabs } from "@/components/molecules/pill-tabs";
+import { StaggerItem, StaggerReveal } from "@/components/motion/stagger-reveal";
+import { ComponentGallery } from "./_components/component-gallery";
 
-// Starter page — replace with your app's real home. The cards below exist only
-// to demonstrate the design-system conventions (see DESIGN.md): standard card,
-// stat card, and staggered entrance animation.
-const STATS = [
-  { label: "Stat one", value: "128" },
-  { label: "Stat two", value: "42" },
-  { label: "Stat three", value: "7" },
+// Starter page. Replace it with your app's real home and delete _components/component-gallery.
+const STEPS = [
+  {
+    title: "Name it",
+    file: "lib/config.ts",
+    text: "The app name, description and company, used across every page.",
+  },
+  {
+    title: "Pick your grey",
+    file: "app/globals.css",
+    text: "Change --hue and --tint once, and light and dark both follow.",
+  },
+  {
+    title: "Build a feature",
+    file: "app/(dashboard)/[feature]",
+    text: "A page, a service, types, and the components and hooks beside them.",
+  },
 ];
 
-export default async function Page() {
+export default function HomePage() {
   return (
-    <div className="space-y-8">
-      <section className="space-y-4">
-        <h2 className="font-semibold">Welcome</h2>
-        <StaggerReveal className="grid grid-cols-3 gap-4">
-          {STATS.map((stat) => (
-            <StaggerItem key={stat.label} className="h-full">
-              <div className="relative bg-card border border-border inset-highlight flex flex-col items-center justify-center py-4 gap-1">
-                <span className="text-xl font-semibold tabular-nums text-primary">
-                  {stat.value}
-                </span>
-                <span className="text-xs text-muted-foreground uppercase tracking-wide">
-                  {stat.label}
-                </span>
-              </div>
-            </StaggerItem>
-          ))}
-        </StaggerReveal>
-      </section>
-
-      <section className="space-y-4">
-        <h2 className="font-semibold">Getting started</h2>
-        <div className="relative bg-card border border-border p-6">
-          <p className="text-sm text-muted-foreground leading-relaxed">
-            This is your starter home page. Build new features as
-            <span className="text-foreground font-semibold"> app/(dashboard)/[feature]/</span>
-            with a page.tsx, service.ts, types.ts, and co-located _components and
-            _hooks folders — the conventions are documented in DESIGN.md and the
-            design-rules skill.
-          </p>
-        </div>
-      </section>
-    </div>
+    <PageWrapper title="Home">
+      <PillTabs
+        tabs={[
+          {
+            value: "start",
+            label: "Get started",
+            content: (
+              <StaggerReveal className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {STEPS.map(({ title, file, text }) => (
+                  <StaggerItem key={title} className="rounded-lg border bg-card p-5">
+                    <h2 className="font-medium">{title}</h2>
+                    <p className="mt-1 font-mono text-xs break-words text-muted-foreground">{file}</p>
+                    <p className="mt-5 text-sm text-muted-foreground">{text}</p>
+                  </StaggerItem>
+                ))}
+              </StaggerReveal>
+            ),
+          },
+          { value: "components", label: "Components", content: <ComponentGallery /> },
+        ]}
+      />
+    </PageWrapper>
   );
 }

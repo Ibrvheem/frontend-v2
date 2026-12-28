@@ -7,8 +7,8 @@ user-invocable: true
 ## Design Rules
 
 ### Rule #1: Follow the radius scale
-- `rounded-lg` for cards, dialogs, buttons and inputs; `rounded-md` for badges and menu items
-- `rounded-full` only on avatars. Flag any other radius, including pills and arbitrary values
+- `rounded-lg` for cards and dialogs; `rounded-md` for buttons, fields, menus and badges
+- `rounded-full` only on avatars and switches. Flag any other radius, square bordered boxes and arbitrary values
 
 ## Zod Typing Convention
 

@@ -38,7 +38,7 @@ export default function PrivacyPolicyPage() {
 
       <H2>3. Information we collect</H2>
       <UL>
-        <li>Account information (name, email, username).</li>
+        <li>Account information (name, email).</li>
         <li>[Usage data, device information, cookies…]</li>
         <li>[Any other categories your product actually collects.]</li>
       </UL>

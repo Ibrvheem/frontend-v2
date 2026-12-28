@@ -10,8 +10,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { EyeIcon, EyeOff } from "lucide-react";
-import React, { type ReactNode, useEffect, useState } from "react";
-import { toast } from "sonner";
+import Link from "next/link";
+import React, { type ReactNode, useState } from "react";
 
 export default function ControlledInput({
   name,
@@ -21,7 +21,6 @@ export default function ControlledInput({
   labelClassName,
   placeholder,
   description,
-  defaultValue,
   optional,
   disabled = false,
   type = "text",
@@ -42,7 +41,6 @@ export default function ControlledInput({
   labelClassName?: string;
   placeholder?: string;
   description?: string;
-  defaultValue?: string;
   optional?: boolean;
   disabled?: boolean;
   type?: string;
@@ -60,107 +58,87 @@ export default function ControlledInput({
   autoComplete?: string;
 }) {
   const [showPassword, setShowPassword] = useState(false);
-  const [hasShownError, setHasShownError] = useState(false);
+  const EyeToggle = showPassword ? EyeOff : EyeIcon;
 
   return (
     <FormField
       name={name}
-      render={({ field, fieldState }) => {
-        // Trigger toast only once when error first appears
-        // eslint-disable-next-line react-hooks/rules-of-hooks
-        useEffect(() => {
-          if (fieldState.error?.message && !hasShownError) {
-            toast.error("Please fill in all fields before submission.");
-            setHasShownError(true);
-          }
-
-          if (!fieldState.error?.message && hasShownError) {
-            setHasShownError(false);
-          }
-        }, [fieldState.error?.message]);
-
-        return (
-          <FormItem className="space-y-2">
-            {(label || rightLink) && (
-              <div className="flex items-baseline justify-between">
-                {label && (
-                  <FormLabel className={cn("text-sm font-medium", labelClassName)}>
-                    {label}{" "}
-                    {optional ? (
-                      <span className="text-xs">(optional)</span>
-                    ) : (
-                      <span className="text-red-500 hidden">*</span>
-                    )}
-                  </FormLabel>
-                )}
-                {rightLink && (
-                  <a
-                    href={rightLink.href}
-                    className="text-[11px] text-muted-foreground tracking-[0.04em] hover:text-primary transition-colors duration-200 leading-none"
-                  >
-                    {rightLink.label}
-                  </a>
-                )}
-              </div>
+      render={({ field }) => (
+        <FormItem>
+          {(label || rightLink) && (
+            <div className="flex items-center justify-between">
+              {label && (
+                <FormLabel className={cn("text-sm font-medium", labelClassName)}>
+                  {label}{" "}
+                  {optional && (
+                    <span className="text-xs font-normal text-muted-foreground">(optional)</span>
+                  )}
+                </FormLabel>
+              )}
+              {rightLink && (
+                <Link
+                  href={rightLink.href}
+                  className="text-xs text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  {rightLink.label}
+                </Link>
+              )}
+            </div>
+          )}
+          <div className="relative">
+            {icon && (
+              <span className="pointer-events-none absolute top-1/2 left-3.5 z-10 flex -translate-y-1/2 text-muted-foreground">
+                {icon}
+              </span>
             )}
             <FormControl>
-              <div className="relative">
-                {icon && (
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none flex text-muted-foreground z-10">
-                    {icon}
-                  </span>
+              <Input
+                readOnly={readOnly}
+                className={cn(
+                  icon && "pl-10",
+                  (showEyeIcon || rightAddon) && "pr-10",
+                  inputClassName,
+                  className,
                 )}
-                <Input
-                  readOnly={readOnly}
-                  className={cn(
-                    fieldState.error ? "border-red-500" : "",
-                    inputClassName,
-                    className,
-                  )}
-                  disabled={disabled}
-                  placeholder={placeholder}
-                  defaultValue={defaultValue}
-                  min={min}
-                  autoComplete={autoComplete}
-                  type={showPassword ? "text" : type}
-                  style={icon ? { paddingLeft: "42px" } : undefined}
-                  {...field}
-                  value={field.value ?? ""}
-                  onChange={(event) => {
-                    const value = event.target.value;
-                    if (onChange) onChange(event);
-                    if (type === "number") {
-                      field.onChange(value === "" ? "" : Number(value));
-                    } else {
-                      field.onChange(value);
-                    }
-                  }}
-                  onKeyDown={onKeyDown}
-                />
-                {rightAddon && !showEyeIcon && (
-                  <span className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none flex">
-                    {rightAddon}
-                  </span>
-                )}
-                {showEyeIcon &&
-                  (!showPassword ? (
-                    <EyeIcon
-                      className="absolute top-0 right-0 bottom-0 my-auto h-6 w-6 pr-2 text-muted-foreground hover:text-black duration-750 cursor-pointer"
-                      onClick={() => setShowPassword(true)}
-                    />
-                  ) : (
-                    <EyeOff
-                      className="absolute top-0 right-0 bottom-0 my-auto h-6 w-6 pr-2 text-muted-foreground hover:text-black duration-750 cursor-pointer"
-                      onClick={() => setShowPassword(false)}
-                    />
-                  ))}
-              </div>
+                disabled={disabled}
+                placeholder={placeholder}
+                min={min}
+                autoComplete={autoComplete}
+                type={showPassword ? "text" : type}
+                {...field}
+                value={field.value ?? ""}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  onChange?.(event);
+                  if (type === "number") {
+                    field.onChange(value === "" ? "" : Number(value));
+                  } else {
+                    field.onChange(value);
+                  }
+                }}
+                onKeyDown={onKeyDown}
+              />
             </FormControl>
-            {description && <FormDescription>{description}</FormDescription>}
-            <FormMessage />
-          </FormItem>
-        );
-      }}
+            {rightAddon && !showEyeIcon && (
+              <span className="pointer-events-none absolute top-1/2 right-3 flex -translate-y-1/2">
+                {rightAddon}
+              </span>
+            )}
+            {showEyeIcon && (
+              <button
+                type="button"
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-md text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <EyeToggle className="size-4" />
+              </button>
+            )}
+          </div>
+          {description && <FormDescription>{description}</FormDescription>}
+          <FormMessage />
+        </FormItem>
+      )}
     />
   );
 }
