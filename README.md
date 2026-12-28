@@ -1,6 +1,6 @@
 # Next.js App Template
 
-A reusable starter: a Next.js web app with a Postgres database, a light, token-based design system and strong conventions for forms, services and folder structure.
+A reusable starter: a Next.js web app with sign up and login, a light, token-based design system and strong conventions for forms, services and folder structure.
 
 <!-- template -->
 ## Create a new project
@@ -12,7 +12,9 @@ npx github:Ibrvheem/frontend-v2 my-app --single   # one plain Next.js app
 
 Then `cd my-app && pnpm dev`. Sign up works right away, with nothing to fill in.
 
-Leave the flag out and it asks. It copies the template, sets the name, writes `.env`, installs packages and runs `git init`. Work on the template itself in the monorepo layout; the single app is generated from it.
+Already have a backend with its own login? Add `--backend`. You get the same screens calling your API at `BASE_URL`, without Better Auth or a database.
+
+Leave the flags out and it asks. The backend version of the login code is in `bin/backend`, and is copied over `apps/webapp`. It copies the template, sets the name, writes `.env`, installs packages and runs `git init`. Work on the template itself in the monorepo layout; the single app is generated from it.
 
 <!-- /template -->
 ## Stack
@@ -22,17 +24,25 @@ Leave the flag out and it asks. It copies the template, sets the name, writes `.
 <!-- /mono -->
 - **Next.js** (App Router) + React 19 + TypeScript
 - **Tailwind CSS v4** + **shadcn/ui**
+<!-- builtin -->
 - **Drizzle + Postgres**
 - **Better Auth**: sign up, email codes, sign in, password reset
+<!-- /builtin -->
+<!-- backend -->
+- **Login through your own backend**: sign up, email codes, sign in, password reset
+<!-- /backend -->
 - **react-hook-form + Zod**, **Framer Motion**, **sonner**
 
 ## Getting started
 
 ```bash
 pnpm install
-cp -n apps/webapp/.env.example apps/webapp/.env   # then set BETTER_AUTH_SECRET
+cp -n apps/webapp/.env.example apps/webapp/.env   # then fill it in
 pnpm dev
 ```
+
+<!-- builtin -->
+`.env` needs a `BETTER_AUTH_SECRET`; the create command writes one for you.
 
 While `DATABASE_URL` is empty, `pnpm dev` runs a small local Postgres, applies the migrations and keeps the data in `.local-db`. Delete that folder to start over. Emails, including sign-up codes, print in the terminal until you add an email key.
 
@@ -51,6 +61,40 @@ Set these on your host:
 - `RESEND_API_KEY` and `EMAIL_FROM`: without them nobody receives a sign-up code
 - the `S3_*` values, if you use file uploads
 
+<!-- /builtin -->
+<!-- backend -->
+Set `BASE_URL` in `.env` to your backend's address. Login works once it is running.
+
+## Your backend
+
+Every response is JSON shaped `{ "success": true, "message": "...", "data": ... }`. Refusals use a 4xx status, and their `message` is shown to the user.
+
+| Call | Body | `data` it returns |
+|---|---|---|
+| `POST /auth/signup` | `name`, `email`, `password` | anything. It emails a 6-digit code |
+| `POST /auth/verify-otp` | `email`, `otp` | `access_token`, `refresh_token` to sign in at once, or nothing |
+| `POST /auth/resend-otp` | `email` | nothing |
+| `POST /auth/signin` | `email`, `password` | `access_token`, `refresh_token`. 403 only if the email is not verified |
+| `POST /auth/refresh` | `refresh_token` | `access_token`, `refresh_token` |
+| `POST /auth/logout` | `refresh_token` | nothing |
+| `POST /auth/forgot-password` | `email` | nothing. It emails a 6-digit code |
+| `POST /auth/verify-reset-otp` | `email`, `otp` | `reset_token` |
+| `POST /auth/reset-password` | `new_password`, with `reset_token` as the bearer token | nothing |
+| `GET /users/me` | | `id`, `name`, `email` |
+
+- `access_token` should be a JWT with `exp`, so the app knows when to refresh it.
+- Different paths or field names? Change them in `apps/webapp/app/api/auth/[action]/route.ts`, plus `lib/auth/server.ts` for `users/me` and `lib/auth/tokens.ts` for `auth/refresh`.
+- Calls come from the Next.js server, not the browser. You don't need CORS, but a rate limit per IP address would count all users as one.
+
+## Before you deploy
+
+Set these on your host:
+
+- `BASE_URL`: your live backend
+- `NEXT_PUBLIC_SITE_URL`: your real address
+- the `S3_*` values, if you use file uploads
+
+<!-- /backend -->
 ## Make it yours
 
 1. `package.json`: change `name`.

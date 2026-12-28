@@ -37,10 +37,20 @@ user-invocable: true
 
 - Every feature gets a `service.ts` at `app/(section)/[feature]/service.ts` with `"use server"` at the top
 - Every export in it goes through `action()` from `@/lib/action`, reads included. That is what checks the session and the input
+<!-- builtin -->
 - Always filter by `user.id` or check the role. Signed in does not mean allowed
+<!-- /builtin -->
+<!-- backend -->
+- Call the backend with `api` from `@/lib/api`, never with `fetch`
+<!-- /backend -->
 - Callers branch on `result.ok`. Show `result.error.message`, never a raw error
 - Naming: reads use `camelCase` (`getGames`), mutations use `PascalCase` (`CreateThing`)
+<!-- builtin -->
 - Payload schemas live in `types.ts`. Row types come from the table with `$inferSelect`
+<!-- /builtin -->
+<!-- backend -->
+- Payload schemas and backend response types live in `types.ts`
+<!-- /backend -->
 - Server code gets the user from `getUser()` in `@/lib/auth/server`. Client code uses `authClient` from `@/lib/auth/client`. Never read the session cookie yourself
 
 ## Rule #5 — Avoid Icons

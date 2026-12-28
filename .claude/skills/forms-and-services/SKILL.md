@@ -23,11 +23,12 @@ app/(dashboard)/posts/
   _hooks/           use-[feature].ts form/mutation hooks
 ```
 
-Data flows: `page.tsx` → `service.ts` → database, and forms flow:
+Data flows: `page.tsx` → `service.ts` → your data, and forms flow:
 `_components/form.tsx` → `_hooks/use-x.ts` → `service.ts`.
 
 ## The data layer
 
+<!-- builtin -->
 ### The database
 
 Tables live in the `schema` folder of `@repo/database`. After changing one, run
@@ -54,7 +55,8 @@ export const getPosts = action({ input: getPostsPayload }, async ({ input, user 
     .from(schema.posts)
     .where(eq(schema.posts.userId, user.id))
     .orderBy(desc(schema.posts.createdAt))
-    .limit(input.limit),
+    .limit(20)
+    .offset((input.page - 1) * 20),
 );
 
 // mutations: PascalCase
@@ -67,13 +69,46 @@ export const CreatePost = action({ input: createPostPayload }, async ({ input, u
 });
 ```
 
+<!-- /builtin -->
+<!-- backend -->
+### `service.ts` — reads and mutations
+
+Data comes from your backend through `api` from `@/lib/api`, which sends the signed-in user's token:
+
+```ts
+"use server";
+
+import { action } from "@/lib/action";
+import { api } from "@/lib/api";
+import { createPostPayload, getPostsPayload, type Post } from "./types";
+
+// reads: camelCase
+export const getPosts = action({ input: getPostsPayload }, ({ input }) =>
+  api.list<Post>(`posts?page=${input.page}`),
+);
+
+// mutations: PascalCase
+export const CreatePost = action({ input: createPostPayload }, ({ input }) =>
+  api.post<Post>("posts", input),
+);
+```
+
+`api.get`, `post`, `put`, `patch` and `delete` return the response's `data`. `api.list` returns
+`Paginated<T>`. A refused call throws, and `action()` returns the backend's message as the error.
+
+<!-- /backend -->
 Rules:
 - `"use server"` at the top, always. Every export can be called from the browser, so
   every export goes through `action()`
 - `action()` refuses signed-out users, validates `input` with Zod and catches errors.
   Pass `public: true` only for things anyone may call; `user` can then be null
+<!-- builtin -->
 - Being signed in is not enough: always filter by `user.id` (or check the role) so
   people can't read or change someone else's rows
+<!-- /builtin -->
+<!-- backend -->
+- Being signed in is not enough: the backend must check that the user owns what they ask for
+<!-- /backend -->
 - It resolves to a `Result`: `{ ok: true, data }` or `{ ok: false, error: { code, message, fields? } }`.
   It never throws, so branch on `result.ok`
 - To fail on purpose, throw `notFound()`, `forbidden()` or `conflict("...")` from `@/lib/result`.
@@ -85,14 +120,19 @@ Rules:
 
 - Server: `getUser()` from `@/lib/auth/server` returns the user or null
 - Client: `authClient` from `@/lib/auth/client` for sign in, sign up and sign out. The auth
+<!-- builtin -->
   forms call it directly instead of a `service.ts`, which keeps Better Auth's rate limits
+<!-- /builtin -->
+<!-- backend -->
+  forms call it directly instead of a `service.ts`. It posts to `app/api/auth/[action]`
+<!-- /backend -->
 
 ### `types.ts` — Zod schemas
 
 ```ts
 import { z } from "zod";
 
-export const getPostsPayload = z.object({ limit: z.number().int().min(1).max(100) });
+export const getPostsPayload = z.object({ page: z.number().int().min(1) });
 export const createPostPayload = z.object({
   title: z.string().min(1, "Title is required"),
 });
@@ -100,8 +140,14 @@ export const createPostPayload = z.object({
 export type CreatePostPayload = z.infer<typeof createPostPayload>;
 ```
 
+<!-- builtin -->
 Row types come from the table: `typeof schema.posts.$inferSelect`. For lists with pages,
 return `Paginated<T>` from `@/lib/result` and pass its `meta` to `AppPagination`.
+<!-- /builtin -->
+<!-- backend -->
+Describe what the backend returns here too, like `Post`. For lists with pages, use `api.list`
+and pass its `meta` to `AppPagination`.
+<!-- /backend -->
 
 ## The form layer
 
@@ -225,9 +271,14 @@ export function useToggleLike(id: string, initial: boolean) {
 
 ## Checklist for a new feature
 
+<!-- builtin -->
 1. Add or change tables in the database schema, then `pnpm db:generate`
+<!-- /builtin -->
+<!-- backend -->
+1. Check the backend has the endpoints you need
+<!-- /backend -->
 2. `types.ts` — Zod payload schemas
-3. `service.ts` — `"use server"`, `action()`, filtered by `user.id`, correct naming
+3. `service.ts` — `"use server"`, `action()`, correct naming
 4. `_hooks/use-[feature].ts` — form hook (or `useTransition` mutation hook)
 5. `_components/` — `<Form {...form}>` + `Controlled*` + `<Button loading>`
 6. `page.tsx` stays a server component; add `loading.tsx` skeleton
