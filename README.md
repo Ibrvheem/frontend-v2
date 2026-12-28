@@ -1,6 +1,16 @@
 # Next.js App Template
 
-A reusable starter: a Next.js web app with sign up and login, a light, token-based design system and strong conventions for forms, services and folder structure.
+An opinionated Next.js template. Login, the design system, forms, data access and folder structure are already decided, so you can start on your product.
+
+It has one way to do each thing:
+
+- Pages are server components, and `useEffect` is a last resort.
+- Every server action goes through `action()` and returns a `Result`.
+- Every form uses the `Controlled*` fields with its own hook.
+- Every feature has the same folder shape.
+- Colours and corner sizes come from `DESIGN.md`, not from each page.
+
+The same rules ship as Claude Code skills, so AI-written code follows them too.
 
 <!-- template -->
 ## Create a new project
